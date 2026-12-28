@@ -1,4 +1,4 @@
-module.exports = {
+const darkColors: Record<string, Record<string, string>> = {
   grayDark: {
     50: 'hsl(0, 0%, 10.5%)',
     100: 'hsl(0, 0%, 15.8%)',
@@ -232,7 +232,7 @@ module.exports = {
     500: 'hsl(211, 81.3%, 32.4%)',
     600: 'hsl(211, 85.2%, 47.8%)',
     700: 'hsl(206, 100%, 50.0%)',
-    800: 'hsl(206, 100%, 61.8%)',
+    800: 'hsl(232, 92%, 65%)',
     900: 'hsl(205, 100%, 71.0%)',
     950: 'hsl(205, 100%, 88.0%)',
   },
@@ -867,3 +867,5 @@ module.exports = {
     950: 'hsla(30, 100%, 88.0%, 1)',
   },
 };
+
+export default darkColors;

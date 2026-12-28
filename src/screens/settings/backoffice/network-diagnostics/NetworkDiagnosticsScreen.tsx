@@ -12,10 +12,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { StackActions, useNavigation } from '@react-navigation/native';
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import i18n from 'i18n';
 import { useAppDispatch } from '@/hooks';
 import { Icon } from '@/components-next/common/icon';
+import type { SheetRef } from '@/components-next/common/sheet/Sheet';
 import { FilterIcon, SearchIcon, CloseIcon } from '@/svg-icons';
 import { conversationActions } from '@/store/conversation/conversationActions';
 import { showToast } from '@/utils/toastUtils';
@@ -54,8 +54,8 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
   const [search, setSearch] = useState('');
   const [commentCase, setCommentCase] = useState<NetworkCase | null>(null);
 
-  const filterRef = useRef<BottomSheetModal>(null);
-  const commentRef = useRef<BottomSheetModal>(null);
+  const filterRef = useRef<SheetRef>(null);
+  const commentRef = useRef<SheetRef>(null);
 
   const counts = useMemo(() => chipCounts(state.stats), [state.stats]);
   const visibleCases = useMemo(() => searchCases(state.items, search), [state.items, search]);
@@ -247,7 +247,6 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
           <FlashList
             data={visibleCases}
             keyExtractor={item => item.sk}
-            estimatedItemSize={140}
             contentContainerStyle={styles.listContent}
             renderItem={({ item }) => (
               <View style={styles.cardWrap}>
@@ -277,7 +276,6 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
           <FlashList
             data={[0]}
             keyExtractor={() => 'resumo'}
-            estimatedItemSize={500}
             contentContainerStyle={styles.listContent}
             renderItem={() => (
               <View>

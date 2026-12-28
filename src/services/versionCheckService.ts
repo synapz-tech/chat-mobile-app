@@ -1,12 +1,6 @@
 import i18n from '@/i18n';
 import { getApp } from '@react-native-firebase/app';
-import {
-  fetchAndActivate,
-  getRemoteConfig,
-  getValue,
-  setConfigSettings,
-  setDefaults,
-} from '@react-native-firebase/remote-config';
+import { fetchAndActivate, getRemoteConfig, getValue } from '@react-native-firebase/remote-config';
 import * as Application from 'expo-application';
 import { Alert } from 'react-native';
 
@@ -27,14 +21,15 @@ export class VersionCheckService {
       const remoteConfig = getRemoteConfig(getApp());
 
       // Set default values
-      await setDefaults(remoteConfig, {
+      remoteConfig.defaultConfig = {
         [this.MIN_VERSION_KEY]: '0.0.0',
-      });
+      };
 
       // Set config settings
-      await setConfigSettings(remoteConfig, {
+      remoteConfig.settings = {
+        ...remoteConfig.settings,
         minimumFetchIntervalMillis: 300000, // 5 minutes
-      });
+      };
 
       // Fetch and activate remote config
       await fetchAndActivate(remoteConfig);

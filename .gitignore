@@ -10,6 +10,8 @@ web-build/
 
 # Native
 *.orig.*
+*.aab
+*.ipa
 *.jks
 *.p8
 *.p12
@@ -46,3 +48,6 @@ GoogleService-Info.plist
 .claude/
 fcm-token.txt
 Diagnostico de Rede - Mobile.html
+!modules/chatwoot-calls/ios/
+!modules/chatwoot-calls/android/
+modules/chatwoot-calls/android/build/

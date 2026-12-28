@@ -1,29 +1,28 @@
-import * as Sentry from '@sentry/react-native';
-import { isUndefined } from 'lodash';
+import { useTailwind } from '@/theme/useTailwind';
 import React, { useEffect, useState } from 'react';
-import { Alert, Dimensions, PermissionsAndroid, Platform, Pressable } from 'react-native';
+import { Alert, PermissionsAndroid, Platform, Pressable } from 'react-native';
 import AudioRecorderPlayer, {
-  AVEncodingOption,
   RecordBackType,
+  AVEncodingOption,
 } from 'react-native-audio-recorder-player';
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
-import RNFetchBlob from 'rn-fetch-blob';
+import { isUndefined } from 'lodash';
+import * as Sentry from '@sentry/react-native';
+import ReactNativeBlobUtil from 'react-native-blob-util';
 
-import { Icon } from '@/components-next';
 import { TEXT_INPUT_CONTAINER_HEIGHT } from '@/constants';
-import { useChatWindowContext } from '@/context';
+import { useChatWindowContext, useContainerWidth } from '@/context';
+import { SendIcon, Trash } from '@/svg-icons';
+import { Icon } from '@/components-next';
+import { PauseIcon, PlayIcon } from '../message-components';
 import { useAppDispatch, useAppSelector } from '@/hooks';
 import {
   addNewCachePath,
   selectLocalRecordedAudioCacheFilePaths,
 } from '@/store/conversation/localRecordedAudioCacheSlice';
-import { SendIcon, Trash } from '@/svg-icons';
-import { tailwind } from '@/theme';
-import { convertAacToWav as convertAacToWavAndroid } from '@/utils/audioConverter.android';
-import { convertAacToWav as convertAacToWavIos } from '@/utils/audioConverter.ios';
-import { PauseIcon, PlayIcon } from '../message-components';
-
-const RecorderSegmentWidth = Dimensions.get('screen').width - 8 - 80 - 12;
+import { convertAacToWav } from '@/utils/audioConverter';
+import type { AttachmentFile } from '@/store/conversation/conversationTypes';
+import { usePaneRightInset } from '@/navigation/split/usePaneRightInset';
 
 const ARPlayer = new AudioRecorderPlayer();
 
@@ -64,9 +63,11 @@ export const AudioRecorder = ({
   onRecordingComplete,
   audioFormat,
 }: {
-  onRecordingComplete: (audioFile: File) => void;
+  onRecordingComplete: (audioFile: AttachmentFile) => void;
   audioFormat: 'audio/m4a' | 'audio/wav';
 }) => {
+  const tailwind = useTailwind();
+  const RecorderSegmentWidth = useContainerWidth() - usePaneRightInset() - 8 - 80 - 12;
   const localRecordedAudioCacheFilePaths = useAppSelector(selectLocalRecordedAudioCacheFilePaths);
   const dispatch = useAppDispatch();
   const [isSending, setIsSending] = useState(false);
@@ -98,7 +99,7 @@ export const AudioRecorder = ({
       ARPlayer.addRecordBackListener((recordingMeta: RecordBackType) => {
         setRecorderData(recordingMeta);
       });
-      const dirs = RNFetchBlob.fs.dirs;
+      const dirs = ReactNativeBlobUtil.fs.dirs;
       const path = Platform.select({
         ios: `audio-${localRecordedAudioCacheFilePaths.length}.m4a`,
         android: `${dirs.CacheDir}/audio-${localRecordedAudioCacheFilePaths.length}.aac`,
@@ -148,7 +149,7 @@ export const AudioRecorder = ({
         android: value.replace(/\/\/+/g, '/'),
       }) || value;
     let finalPath = cleanPath;
-    const stats = await RNFetchBlob.fs.stat(finalPath);
+    const stats = await ReactNativeBlobUtil.fs.stat(finalPath);
 
     if (Platform.OS === 'android') {
       return {
@@ -164,12 +165,7 @@ export const AudioRecorder = ({
     const finalExtension = audioFormat === 'audio/wav' ? 'wav' : 'm4a';
 
     if (audioFormat === 'audio/wav') {
-      if (Platform.OS === 'ios') {
-        finalPath = await convertAacToWavIos(cleanPath);
-      } else {
-        finalPath = await convertAacToWavAndroid(cleanPath);
-      }
-
+      finalPath = await convertAacToWav(cleanPath);
       finalPath = finalPath.replace('file://', '');
     }
 
@@ -194,7 +190,7 @@ export const AudioRecorder = ({
           const audioFile = await createAudioFile(value);
           dispatch(addNewCachePath(audioFile.originalPath));
           setIsVoiceRecorderOpen(false);
-          onRecordingComplete(audioFile as unknown as File);
+          onRecordingComplete(audioFile);
         } catch (error) {
           Sentry.captureException(error);
           Alert.alert(
@@ -224,8 +220,8 @@ export const AudioRecorder = ({
 
   return (
     <Animated.View
-      exiting={SlideOutDown.damping(24).stiffness(180)}
-      entering={SlideInDown.damping(24).stiffness(180)}
+      exiting={SlideOutDown.mass(1).damping(18).stiffness(105)}
+      entering={SlideInDown.mass(1).damping(18).stiffness(105)}
       style={tailwind.style(
         'px-1 flex flex-row items-center overflow-hidden',
         `max-h-[${TEXT_INPUT_CONTAINER_HEIGHT}px]`,

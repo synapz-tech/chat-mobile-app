@@ -1,41 +1,37 @@
-import {
-  BottomSheetModal,
-  BottomSheetScrollView,
-  useBottomSheetSpringConfigs,
-} from '@gorhom/bottom-sheet';
-import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Animated, Image, Pressable, StatusBar, TextInput, View } from 'react-native';
+import { Animated, Image, Pressable, ScrollView, StatusBar, TextInput, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { EMAIL_REGEX } from '@/constants';
-import { useAppDispatch, useAppSelector, useVersionCheck } from '@/hooks';
-import i18n from '@/i18n';
-import { authActions } from '@/store/auth/authActions';
-import { resetAuth } from '@/store/auth/authSlice';
 import { EyeIcon, EyeSlash, LockIcon } from '@/svg-icons';
 import { tailwind } from '@/theme';
+import i18n from '@/i18n';
+import { resetAuth } from '@/store/auth/authSlice';
+import { authActions } from '@/store/auth/authActions';
+import { useAppDispatch, useAppSelector, useVersionCheck } from '@/hooks';
 
 import {
-  AuthButton,
-  BottomSheetBackdrop,
   BottomSheetHeader,
+  LanguageList,
   Button,
   Icon,
-  LanguageList,
+  AuthButton,
   VersionBlockModal,
 } from '@/components-next';
-import { useRefsContext } from '@/context/RefsContext';
-import { selectIsLoggingIn } from '@/store/auth/authSelectors';
+import { Sheet } from '@/components-next/common/sheet/Sheet';
 import {
-  selectBaseUrl,
   selectInstallationUrl,
+  selectBaseUrl,
   selectLocale,
 } from '@/store/settings/settingsSelectors';
+import { selectIsLoggingIn } from '@/store/auth/authSelectors';
 import { setLocale } from '@/store/settings/settingsSlice';
+import { useRefsContext } from '@/context/RefsContext';
 import { SsoUtils } from '@/utils/ssoUtils';
+import { showMfaSetupRequiredAlert } from './utils/mfaSetupRequiredAlert';
 
 type FormData = {
   email: string;
@@ -58,12 +54,7 @@ const LoginScreen = () => {
 
   const { languagesModalSheetRef } = useRefsContext();
   const { versionCheckResult, isLoading: isVersionCheckLoading } = useVersionCheck();
-
-  const animationConfigs = useBottomSheetSpringConfigs({
-    mass: 1,
-    stiffness: 420,
-    damping: 30,
-  });
+  const isVersionBlocked = !!versionCheckResult && !versionCheckResult.isVersionSupported;
 
   const dispatch = useAppDispatch();
   const isLoggingIn = useAppSelector(selectIsLoggingIn);
@@ -73,9 +64,7 @@ const LoginScreen = () => {
   const activeLocale = useAppSelector(selectLocale);
 
   useEffect(() => {
-    languagesModalSheetRef.current?.dismiss({
-      overshootClamping: true,
-    });
+    languagesModalSheetRef.current?.dismiss();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLocale]);
 
@@ -88,7 +77,7 @@ const LoginScreen = () => {
 
   const onSubmit = async (data: FormData) => {
     // Block login if version is not supported
-    if (versionCheckResult && !versionCheckResult.isVersionSupported) {
+    if (isVersionBlocked) {
       return;
     }
 
@@ -98,6 +87,11 @@ const LoginScreen = () => {
 
     try {
       const result = await dispatch(authActions.login({ email, password })).unwrap();
+
+      if ('mfa_setup_required' in result) {
+        showMfaSetupRequiredAlert(installationUrl);
+        return;
+      }
 
       // Check if MFA is required in the response
       if ('mfa_required' in result && result.mfa_required) {
@@ -113,15 +107,10 @@ const LoginScreen = () => {
 
   // TODO: Change this condition based on EE check
   // Show SSO login button only if installation URL contains app.chatwoot.com
-  // SSO login is currently hidden.
-  const showSsoLogin = false && installationUrl.includes('app.chatwoot.com');
+  const showSsoLogin = installationUrl.includes('app.chatwoot.com');
 
   const openResetPassword = () => {
     navigation.navigate('ResetPassword' as never);
-  };
-
-  const openConfigInstallationURL = () => {
-    navigation.navigate('ConfigureURL' as never);
   };
 
   const onChangeLanguage = (locale: string) => {
@@ -147,7 +136,7 @@ const LoginScreen = () => {
   };
 
   return (
-    <SafeAreaView edges={['top']} style={tailwind.style('flex-1 bg-white')}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={tailwind.style('flex-1 bg-white')}>
       <StatusBar
         translucent
         backgroundColor={tailwind.color('bg-white')}
@@ -291,18 +280,11 @@ const LoginScreen = () => {
           <Button
             text={isLoggingIn ? i18n.t('LOGIN.LOGIN_LOADING') : i18n.t('LOGIN.LOGIN')}
             handlePress={handleSubmit(onSubmit)}
-            disabled={
-              isLoggingIn ||
-              isVersionCheckLoading ||
-              !!(versionCheckResult && !versionCheckResult.isVersionSupported)
-            }
+            disabled={isLoggingIn || isVersionCheckLoading || isVersionBlocked}
           />
 
           <Pressable
             style={tailwind.style('flex-row justify-center items-center mt-6')}
-            onPress={openConfigInstallationURL}></Pressable>
-          <Pressable
-            style={tailwind.style('flex-row justify-center items-center mt-4')}
             onPress={() => languagesModalSheetRef.current?.present()}>
             <Animated.Text style={tailwind.style('text-sm text-gray-900')}>
               {i18n.t('LOGIN.CHANGE_LANGUAGE')}
@@ -310,24 +292,15 @@ const LoginScreen = () => {
           </Pressable>
         </KeyboardAwareScrollView>
       </View>
-      <BottomSheetModal
-        ref={languagesModalSheetRef}
-        backdropComponent={BottomSheetBackdrop}
-        handleIndicatorStyle={tailwind.style('overflow-hidden bg-blackA-A6 w-8 h-1 rounded-[11px]')}
-        detached
-        enablePanDownToClose
-        animationConfigs={animationConfigs}
-        handleStyle={tailwind.style('p-0 h-4 pt-[5px]')}
-        style={tailwind.style('rounded-[26px] overflow-hidden')}
-        snapPoints={['70%']}>
-        <BottomSheetScrollView showsVerticalScrollIndicator={false}>
+      <Sheet ref={languagesModalSheetRef} detents={[0.7]} scrollable>
+        <ScrollView showsVerticalScrollIndicator={false}>
           <BottomSheetHeader headerText={i18n.t('SETTINGS.SET_LANGUAGE')} />
           <LanguageList onChangeLanguage={onChangeLanguage} currentLanguage={activeLocale} />
-        </BottomSheetScrollView>
-      </BottomSheetModal>
+        </ScrollView>
+      </Sheet>
 
       {/* Version Check Modal */}
-      {versionCheckResult && !versionCheckResult.isVersionSupported && (
+      {versionCheckResult && isVersionBlocked && (
         <VersionBlockModal
           visible={true}
           minVersion={versionCheckResult.minVersion}

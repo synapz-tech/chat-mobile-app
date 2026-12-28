@@ -1,4 +1,9 @@
-import { INBOX_TYPES, INBOX_FEATURES } from '@/constants';
+import {
+  INBOX_TYPES,
+  INBOX_FEATURES,
+  VOICE_CALL_PROVIDERS,
+  VOICE_CALLS_ENABLED,
+} from '@/constants';
 import { Inbox } from '@/types/Inbox';
 
 // This is a single source of truth for inbox features
@@ -100,3 +105,13 @@ export const inboxSupportsReplyTo = (inbox: Inbox | undefined) => {
     !is360DialogWhatsAppChannel(inbox);
   return { incoming, outgoing };
 };
+
+export const getVoiceCallProvider = (inbox: Inbox | undefined) => {
+  if (!VOICE_CALLS_ENABLED || !inbox?.voiceEnabled) return null;
+  if (inbox.channelType === INBOX_TYPES.TWILIO) return VOICE_CALL_PROVIDERS.TWILIO;
+  if (inbox.channelType === INBOX_TYPES.WHATSAPP) return VOICE_CALL_PROVIDERS.WHATSAPP;
+  return null;
+};
+
+export const isVoiceCallEnabled = (inbox: Inbox | undefined) =>
+  getVoiceCallProvider(inbox) !== null;
