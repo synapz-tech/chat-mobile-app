@@ -34,7 +34,14 @@ function withRemoveCallPermissions(config) {
     const application = manifest.application[0];
     application.service = (application.service || [])
       .filter(item => !CALL_SERVICES.includes(item.$?.['android:name']))
-      .concat(CALL_SERVICES.map(remover));
+      .concat(
+        // O lintVital acusa "Instantiatable" até na linha que só remove o serviço.
+        CALL_SERVICES.map(name => {
+          const item = remover(name);
+          item.$['tools:ignore'] = 'Instantiatable';
+          return item;
+        }),
+      );
 
     return cfg;
   });
