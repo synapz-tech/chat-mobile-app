@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Sheet, type SheetRef } from '@/components-next/common/sheet/Sheet';
 import i18n from 'i18n';
 import { isoDate } from '../data/format';
 import { DEFAULT_RANGE_DAYS, type DiagnosticsState, type FilterKey } from '../data/reducer';
@@ -71,18 +71,16 @@ function Segmented({
   );
 }
 
-export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSheet(
+export const FilterSheet = forwardRef<SheetRef, Props>(function FilterSheet(
   { state, setRange, setFilter, clearFilters, total, onClose },
   ref,
 ) {
   return (
-    <BottomSheetModal
-      ref={ref}
-      enablePanDownToClose
-      snapPoints={['85%']}
-      handleIndicatorStyle={styles.handle}
-      backgroundStyle={styles.sheetBg}>
-      <BottomSheetScrollView contentContainerStyle={styles.body}>
+    <Sheet ref={ref} detents={[0.85]} scrollable>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.body}>
         <Text style={styles.title}>{i18n.t('NETWORK_DIAGNOSTICS.FILTER_TITLE')}</Text>
 
         <Text style={styles.section}>{i18n.t('NETWORK_DIAGNOSTICS.FILTER_PERIOD')}</Text>
@@ -142,14 +140,12 @@ export const FilterSheet = forwardRef<BottomSheetModal, Props>(function FilterSh
             </Text>
           </Pressable>
         </View>
-      </BottomSheetScrollView>
-    </BottomSheetModal>
+      </ScrollView>
+    </Sheet>
   );
 });
 
 const styles = StyleSheet.create({
-  sheetBg: { backgroundColor: colors.sheet },
-  handle: { backgroundColor: colors.borderStrong, width: 38 },
   body: { padding: 20, paddingBottom: 40 },
   title: {
     fontSize: 18,

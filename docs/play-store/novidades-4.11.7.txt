@@ -1,0 +1,9 @@
+• Modo escuro, claro ou automático
+• Envio de modelos do WhatsApp pelo app
+• Conversas anteriores no perfil do contato
+• Reenvio de mensagens que falharam
+• Nome de quem respondeu em cada mensagem
+• Atributos obrigatórios antes de resolver a conversa
+• Rascunho separado para cada conversa
+• Notificações com som e mais confiáveis
+• Correções em áudios, anexos e e-mails, e mais estabilidade

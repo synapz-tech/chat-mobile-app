@@ -3,9 +3,10 @@ import { createSelector } from '@reduxjs/toolkit';
 
 export const selectSettings = (state: RootState) => state.settings;
 
-export const selectInstallationUrl = createSelector(
-  selectSettings,
-  settings => settings.installationUrl,
+// Installs from the first Synapz Chat releases persisted this URL without the
+// trailing slash that `${installationUrl}app/...` call sites rely on.
+export const selectInstallationUrl = createSelector(selectSettings, ({ installationUrl }) =>
+  installationUrl && !installationUrl.endsWith('/') ? `${installationUrl}/` : installationUrl,
 );
 
 export const selectLocale = createSelector(selectSettings, settings =>

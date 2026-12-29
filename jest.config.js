@@ -1,12 +1,12 @@
+// Upstream specs cover the voice calls that production builds ship turned off.
+process.env.EXPO_PUBLIC_VOICE_CALLS_ENABLED = 'true';
+
 module.exports = {
   preset: 'jest-expo',
   moduleDirectories: ['node_modules', 'src'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
-    '^expo/virtual/(.*)$': '<rootDir>/__mocks__/expo-virtual-$1.js',
   },
-  testPathIgnorePatterns: [
-    '/node_modules/',
-    '/.claude/worktrees/',
-  ],
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  testPathIgnorePatterns: ['/node_modules/', '/.claude/worktrees/'],
 };

@@ -4,6 +4,7 @@ import { AllStatusTypes, AssigneeTypes, SortTypes } from './common';
 
 export * from './Agent';
 export * from './AgentBot';
+export * from './CaptainAssistant';
 export * from './common';
 export * from './Contact';
 export * from './Conversation';
@@ -11,6 +12,7 @@ export * from './Message';
 export * from './Team';
 export * from './Account';
 export * from './Macro';
+export * from './MessageTemplate';
 
 export type IconProps = PathProps;
 
@@ -20,8 +22,18 @@ export interface GenericListType {
   icon?: React.ReactNode;
   subtitle?: string;
   subtitleType?: 'dark' | 'light';
+  /**
+   * Where to render the subtitle relative to the title.
+   * - `inline` (default): subtitle is a short trailing value shown to the right of the title.
+   * - `below`: subtitle is a description rendered under the title (wraps to multiple lines).
+   */
+  subtitlePlacement?: 'inline' | 'below';
   hasChevron?: boolean;
+  checked?: boolean;
   disabled?: boolean;
+  isSelected?: boolean;
+  inactive?: boolean;
+  locked?: boolean;
   link?: string;
   onPressListItem?: (key?: string) => void;
   actions?: {

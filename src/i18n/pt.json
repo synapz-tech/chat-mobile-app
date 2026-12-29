@@ -369,7 +369,13 @@
     "TITLE": "Atributos do Contato"
   },
   "CONVERSATION_ACTION": {
-    "TITLE": "Ações."
+    "TITLE": "Ações",
+    "OPTIONS": {
+      "OPEN": "Open",
+      "PENDING": "Pending",
+      "SNOOZED": "Snooze",
+      "RESOLVED": "resolve"
+    }
   },
   "CONVERSATION_TEAMS": {
     "TITLE": "Atribuir equipe",
@@ -385,6 +391,16 @@
     "SELECTED": "Selecionado",
     "NOT_SELECTED": "Nenhuma etiqueta selecionada",
     "NO_RESULT": "Nenhuma Etiqueta encontrada"
+  },
+  "CONTACT_LABELS": {
+    "TITLE": "Etiquetas do contacto",
+    "ADD_LABEL": "Adicionar etiqueta",
+    "EMPTY_LIST": "Por favor, adicione etiquetas à sua conta",
+    "NO_LABEL": "Nenhuma etiqueta atribuída",
+    "UPDATE_LABEL": "Etiqueta atualizada com sucesso",
+    "SELECTED": "Selecionado",
+    "NOT_SELECTED": "Nenhuma etiqueta selecionada",
+    "NO_RESULT": "Nenhuma etiqueta encontrada"
   },
   "CONVERSATION_AGENTS": {
     "TITLE": "Atribuir agente",
@@ -493,8 +509,13 @@
     "STAT_CHURN": "Risco de cancelamento",
     "STAT_PENDENTES": "Pendentes",
     "STAT_RESOLVIDOS": "Resolvidos",
+    "PROTECTED_TITLE": "RECEITA PROTEGIDA",
+    "PROTECTED_SUBTITLE": "Mensalidade recuperada de casos em risco resolvidos no período.",
     "TREND_TITLE": "Acompanhamento",
     "TREND_SUBTITLE": "Casos por dia no período selecionado.",
+    "TREND_TAP_HINT": "Toque em um dia para ver os detalhes.",
+    "REVENUE_TREND_TITLE": "Receita protegida por dia",
+    "REVENUE_TREND_SUBTITLE": "Toque em um dia para ver o valor.",
     "LEGEND_OFFLINE": "Offline",
     "LEGEND_INSTAVEIS": "Instáveis",
     "LEGEND_CONEXAO": "Conexões observadas",

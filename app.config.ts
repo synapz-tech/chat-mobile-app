@@ -1,24 +1,17 @@
 import { ConfigContext, ExpoConfig } from 'expo/config';
 
+// Mesma variável lida por VOICE_CALLS_ENABLED em src/constants.
+const voiceCallsEnabled = process.env.EXPO_PUBLIC_VOICE_CALLS_ENABLED === 'true';
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     name: 'Synapz Chat',
     slug: process.env.EXPO_PUBLIC_APP_SLUG || 'synapz-chat',
-    version: '4.7.0',
+    version: '4.11.7',
     orientation: 'portrait',
     icon: './assets/icon-new.png',
-    userInterfaceStyle: 'light',
-    newArchEnabled: false,
-    notification: {
-      icon: './assets/notification-image.png',
-    },
+    userInterfaceStyle: 'automatic',
     scheme: 'chatwootapp',
-    splash: {
-      image: './assets/splash.png',
-      resizeMode: 'contain',
-      backgroundColor: '#ffffff',
-      enableFullScreenImage_legacy: true,
-    },
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'com.synapz.chat',
@@ -31,7 +24,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           'O aplicativo utiliza o microfone para gravar áudios e enviá-los nas conversas de atendimento.',
         NSAppleMusicUsageDescription:
           'This app does not use Apple Music, but a system API may require this permission.',
-        UIBackgroundModes: ['fetch', 'remote-notification'],
+        UIBackgroundModes: [
+          'fetch',
+          'remote-notification',
+          ...(voiceCallsEnabled ? ['audio', 'voip'] : []),
+        ],
         ITSAppUsesNonExemptEncryption: false,
       },
       // Please use the relative path to the google-services.json file
@@ -47,10 +44,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: 'com.synapz.chat',
       permissions: [
         'android.permission.CAMERA',
-        'android.permission.READ_EXTERNAL_STORAGE',
-        'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.RECORD_AUDIO',
-        'android.permission.READ_MEDIA_IMAGES',
+        'android.permission.POST_NOTIFICATIONS',
+        ...(voiceCallsEnabled
+          ? [
+              'android.permission.USE_FULL_SCREEN_INTENT',
+              'android.permission.FOREGROUND_SERVICE',
+              'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+              'android.permission.MANAGE_OWN_CALLS',
+            ]
+          : []),
       ],
       // Please use the relative path to the google-services.json file
       googleServicesFile: process.env.EXPO_PUBLIC_ANDROID_GOOGLE_SERVICES_FILE,
@@ -85,35 +88,53 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         storybookEnabled: process.env.EXPO_STORYBOOK_ENABLED,
       },
     },
-    // owner: 'synapz-chat', // Comentado temporariamente para build local
     plugins: [
       'expo-font',
-      ['react-native-permissions', { iosPermissions: ['Camera', 'PhotoLibrary', 'MediaLibrary'] }],
-      // [
-      //   '@sentry/react-native/expo',
-      //   {
-      //     url: 'https://sentry.io/',
-      //     project: process.env.EXPO_PUBLIC_SENTRY_PROJECT_NAME,
-      //     organization: process.env.EXPO_PUBLIC_SENTRY_ORG_NAME,
-      //   },
-      // ], // Comentado temporariamente para build local
+      'expo-image',
+      'expo-status-bar',
+      [
+        'expo-splash-screen',
+        {
+          image: './assets/splash.png',
+          resizeMode: 'contain',
+          backgroundColor: '#ffffff',
+          enableFullScreenImage_legacy: true,
+        },
+      ],
+      [
+        'react-native-permissions',
+        {
+          iosPermissions: ['Camera', 'PhotoLibrary', 'MediaLibrary', 'Notifications', 'Microphone'],
+        },
+      ],
+      'expo-web-browser',
+      '@config-plugins/react-native-webrtc',
+      '@react-native-community/datetimepicker',
       '@react-native-firebase/app',
       '@react-native-firebase/messaging',
       [
         'expo-build-properties',
         {
-          // https://github.com/invertase/notifee/issues/808#issuecomment-2175934609
+          // compileSdk/targetSdk 36 = Expo SDK 54 / RN 0.81 default (Android 16).
+          // notifee (issue #808) needs compileSdk >= 35, satisfied by 36.
           android: {
             minSdkVersion: 24,
-            compileSdkVersion: 35,
-            targetSdkVersion: 34,
+            compileSdkVersion: 36,
+            targetSdkVersion: 36,
             enableProguardInReleaseBuilds: true,
           },
-          ios: { useFrameworks: 'static' },
         },
       ],
       './with-ffmpeg-pod.js',
+      './with-gradle-memory.js',
+      './with-android-notification-channel.js',
+      ['./with-android-notification-icon.js', { icon: './assets/notification-image.png' }],
+      './with-notifee-maven-repo.js',
+      './with-ios-modular-headers.js',
+      './with-ios-scene-lifecycle.js',
+      './with-remove-ad-id-permission.js',
+      './with-remove-media-permissions.js',
+      ...(voiceCallsEnabled ? [] : ['./with-remove-call-permissions.js']),
     ],
-    androidNavigationBar: { backgroundColor: '#ffffff' },
   };
 };

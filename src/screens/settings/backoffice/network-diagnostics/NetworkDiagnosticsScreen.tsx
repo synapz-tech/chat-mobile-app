@@ -12,9 +12,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { StackActions, useNavigation } from '@react-navigation/native';
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import i18n from 'i18n';
 import { useAppDispatch } from '@/hooks';
+import { Icon } from '@/components-next/common/icon';
+import type { SheetRef } from '@/components-next/common/sheet/Sheet';
+import { FilterIcon, SearchIcon, CloseIcon } from '@/svg-icons';
 import { conversationActions } from '@/store/conversation/conversationActions';
 import { showToast } from '@/utils/toastUtils';
 import { useNetworkDiagnostics } from './useNetworkDiagnostics';
@@ -23,7 +25,9 @@ import { caseStatus } from './data/format';
 import type { NetworkCase } from './data/types';
 import { colors } from './ui/theme';
 import { StatCards } from './ui/StatCards';
+import { ProtectedRevenueCard } from './ui/ProtectedRevenueCard';
 import { TrendChart } from './ui/TrendChart';
+import { RevenueChart } from './ui/RevenueChart';
 import { CaseCard } from './ui/CaseCard';
 import { FilterSheet } from './ui/FilterSheet';
 import { CommentSheet } from './ui/CommentSheet';
@@ -50,8 +54,8 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
   const [search, setSearch] = useState('');
   const [commentCase, setCommentCase] = useState<NetworkCase | null>(null);
 
-  const filterRef = useRef<BottomSheetModal>(null);
-  const commentRef = useRef<BottomSheetModal>(null);
+  const filterRef = useRef<SheetRef>(null);
+  const commentRef = useRef<SheetRef>(null);
 
   const counts = useMemo(() => chipCounts(state.stats), [state.stats]);
   const visibleCases = useMemo(() => searchCases(state.items, search), [state.items, search]);
@@ -174,7 +178,7 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
             <Text style={styles.title}>{i18n.t('NETWORK_DIAGNOSTICS.TITLE')}</Text>
           </View>
           <Pressable style={styles.filterBtn} onPress={() => filterRef.current?.present()}>
-            <Text style={styles.filterGlyph}>⚙</Text>
+            <Icon icon={<FilterIcon stroke={colors.textDim} />} size={20} />
             {filterActive && <View style={styles.filterDot} />}
           </Pressable>
         </View>
@@ -203,7 +207,7 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
       {tab === 'casos' && (
         <>
           <View style={styles.searchRow}>
-            <Text style={styles.searchGlyph}>⌕</Text>
+            <Icon icon={<SearchIcon stroke={colors.textMuted} />} size={16} />
             <TextInput
               style={styles.searchInput}
               value={search}
@@ -212,8 +216,8 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
               placeholderTextColor={colors.textMuted}
             />
             {!!search && (
-              <Pressable onPress={() => setSearch('')}>
-                <Text style={styles.clearGlyph}>✕</Text>
+              <Pressable hitSlop={8} onPress={() => setSearch('')}>
+                <Icon icon={<CloseIcon stroke={colors.textMuted} />} size={16} />
               </Pressable>
             )}
           </View>
@@ -243,7 +247,6 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
           <FlashList
             data={visibleCases}
             keyExtractor={item => item.sk}
-            estimatedItemSize={140}
             contentContainerStyle={styles.listContent}
             renderItem={({ item }) => (
               <View style={styles.cardWrap}>
@@ -273,11 +276,13 @@ export default function NetworkDiagnosticsScreen(): JSX.Element {
           <FlashList
             data={[0]}
             keyExtractor={() => 'resumo'}
-            estimatedItemSize={500}
+            contentContainerStyle={styles.listContent}
             renderItem={() => (
               <View>
+                <ProtectedRevenueCard stats={state.stats} loading={state.loadingStats} />
                 <StatCards stats={state.stats} loading={state.loadingStats} />
                 <TrendChart stats={state.stats} from={state.from} to={state.to} />
+                <RevenueChart stats={state.stats} from={state.from} to={state.to} />
               </View>
             )}
           />
@@ -332,7 +337,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterGlyph: { color: colors.textDim, fontSize: 18 },
   filterDot: {
     position: 'absolute',
     top: -3,
@@ -369,9 +373,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginTop: 14,
   },
-  searchGlyph: { color: colors.textMuted, fontSize: 15 },
   searchInput: { flex: 1, color: colors.text, fontSize: 14.5, paddingVertical: 12 },
-  clearGlyph: { color: colors.textMuted, fontSize: 16 },
   chipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

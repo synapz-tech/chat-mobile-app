@@ -1,10 +1,14 @@
 import React, { forwardRef, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  BottomSheetModal,
-  BottomSheetScrollView,
-  BottomSheetTextInput,
-} from '@gorhom/bottom-sheet';
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Sheet, type SheetRef } from '@/components-next/common/sheet/Sheet';
 import i18n from 'i18n';
 import type { NetworkCase, NetworkCaseEditEntry } from '../data/types';
 import { formatDateTime, parseEditHistory } from '../data/format';
@@ -28,7 +32,7 @@ function actionLabel(entry: NetworkCaseEditEntry): string {
   return i18n.t('NETWORK_DIAGNOSTICS.HISTORY_COMMENT_EDITED');
 }
 
-export const CommentSheet = forwardRef<BottomSheetModal, Props>(function CommentSheet(
+export const CommentSheet = forwardRef<SheetRef, Props>(function CommentSheet(
   { item, saving, onSave, onClose },
   ref,
 ) {
@@ -40,20 +44,17 @@ export const CommentSheet = forwardRef<BottomSheetModal, Props>(function Comment
   const history = item ? parseEditHistory(item.edit_history).slice().reverse() : [];
 
   return (
-    <BottomSheetModal
-      ref={ref}
-      enablePanDownToClose
-      snapPoints={['70%']}
-      handleIndicatorStyle={styles.handle}
-      backgroundStyle={styles.sheetBg}
-      keyboardBehavior="interactive">
-      <BottomSheetScrollView contentContainerStyle={styles.body}>
+    <Sheet ref={ref} detents={[0.7]} scrollable>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.body}>
         <Text style={styles.title}>{i18n.t('NETWORK_DIAGNOSTICS.COMMENT_TITLE')}</Text>
         <Text style={styles.client}>
           {item?.cliente_nome || i18n.t('NETWORK_DIAGNOSTICS.ANONYMOUS')}
         </Text>
 
-        <BottomSheetTextInput
+        <TextInput
           style={styles.textarea}
           multiline
           maxLength={MAX}
@@ -110,14 +111,12 @@ export const CommentSheet = forwardRef<BottomSheetModal, Props>(function Comment
             )}
           </Pressable>
         </View>
-      </BottomSheetScrollView>
-    </BottomSheetModal>
+      </ScrollView>
+    </Sheet>
   );
 });
 
 const styles = StyleSheet.create({
-  sheetBg: { backgroundColor: colors.sheet },
-  handle: { backgroundColor: colors.borderStrong, width: 38 },
   body: { padding: 20, paddingBottom: 40 },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
   client: { fontSize: 12.5, color: colors.textDim, marginTop: 5, marginBottom: 14 },

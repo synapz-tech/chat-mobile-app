@@ -1,43 +1,45 @@
-import { getApp } from '@react-native-firebase/app';
+import React, { useCallback, useRef } from 'react';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import {
-  getInitialNotification,
   getMessaging,
+  getInitialNotification,
   onNotificationOpenedApp,
   setBackgroundMessageHandler,
 } from '@react-native-firebase/messaging';
 import { getStateFromPath } from '@react-navigation/native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import React, { useCallback, useRef } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
-import { KeyboardProvider } from 'react-native-keyboard-controller';
 
-import { SSO_CALLBACK_URL } from '@/constants';
-import { SsoUtils } from '@/utils/ssoUtils';
-import Inter40020 from '@/assets/fonts/Inter-400-20.ttf';
-import Inter42020 from '@/assets/fonts/Inter-420-20.ttf';
-import Inter50024 from '@/assets/fonts/Inter-500-24.ttf';
-import Inter58024 from '@/assets/fonts/Inter-580-24.ttf';
-import Inter60020 from '@/assets/fonts/Inter-600-20.ttf';
-import { RefsProvider } from '@/context';
-import { useAppDispatch, useAppSelector } from '@/hooks';
-import { selectInstallationUrl, selectLocale } from '@/store/settings/settingsSelectors';
-import { transformNotification } from '@/utils/camelCaseKeys';
-import { extractConversationIdFromUrl } from '@/utils/conversationUtils';
+import { useTailwind } from '@/theme/useTailwind';
+import { DefaultTheme, DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { AppTabs } from './tabs/AppTabs';
+import { OngoingCallBar } from '@/screens/call';
+import { isCallPush } from '@/utils/callNotifications';
+import i18n from 'i18n';
 import { navigationRef } from '@/utils/navigationUtils';
 import {
   findChurnRiskFromPush,
   findConversationLinkFromPush,
   findNotificationFromFCM,
 } from '@/utils/pushUtils';
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { NavigationContainer } from '@react-navigation/native';
-import i18n from 'i18n';
+import { extractConversationIdFromUrl } from '@/utils/conversationUtils';
+import { useAppSelector } from '@/hooks';
+import { selectInstallationUrl, selectLocale } from '@/store/settings/settingsSelectors';
+import { selectCurrentUserAccountId } from '@/store/auth/authSelectors';
+import { resolveAccountSwitch, switchAccount } from '@/utils/accountUtils';
+import { SSO_CALLBACK_URL } from '@/constants';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { RefsProvider } from '@/context';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AppTabs } from './tabs/AppTabs';
+import { transformNotification } from '@/utils/camelCaseKeys';
+import { SsoUtils } from '@/utils/ssoUtils';
+import { useAppDispatch } from '@/hooks';
+import { APP_FONTS } from '@/theme/fonts';
 
-setBackgroundMessageHandler(getMessaging(getApp()), async remoteMessage => {
+setBackgroundMessageHandler(getMessaging(), async remoteMessage => {
+  // Native code already handles call pushes.
+  if (isCallPush(remoteMessage.data)) return;
   console.log('Message handled in the background!', remoteMessage);
 });
 
@@ -48,7 +50,14 @@ setBackgroundMessageHandler(getMessaging(getApp()), async remoteMessage => {
  */
 const navigateToNetworkDiagnostics = (attempt = 0) => {
   if (navigationRef.current?.isReady()) {
-    navigationRef.current.navigate('NetworkDiagnosticsScreen');
+    // NetworkDiagnosticsScreen is nested: Tab -> Settings -> SettingsStack.
+    // Navigate through the full path so the root navigator can resolve it.
+    navigationRef.current.navigate('Tab', {
+      screen: 'Settings',
+      params: {
+        screen: 'NetworkDiagnosticsScreen',
+      },
+    });
     return;
   }
   if (attempt < 20) {
@@ -57,19 +66,16 @@ const navigateToNetworkDiagnostics = (attempt = 0) => {
 };
 
 export const AppNavigationContainer = () => {
-  const [fontsLoaded] = useFonts({
-    'Inter-400-20': Inter40020,
-    'Inter-420-20': Inter42020,
-    'Inter-500-24': Inter50024,
-    'Inter-580-24': Inter58024,
-    'Inter-600-20': Inter60020,
-  });
+  const tailwind = useTailwind();
+  const navigationTheme = tailwind.isDark ? DarkTheme : DefaultTheme;
+  const [fontsLoaded] = useFonts(APP_FONTS);
 
   const routeNameRef = useRef<string | undefined>(undefined);
   const dispatch = useAppDispatch();
 
   const installationUrl = useAppSelector(selectInstallationUrl);
   const locale = useAppSelector(selectLocale);
+  const currentAccountId = useAppSelector(selectCurrentUserAccountId);
 
   const linking = {
     prefixes: [installationUrl, SSO_CALLBACK_URL],
@@ -78,6 +84,7 @@ export const AppNavigationContainer = () => {
         ChatScreen: {
           path: 'app/accounts/:accountId/conversations/:conversationId/:primaryActorId?/:primaryActorType?',
           parse: {
+            accountId: (accountId: string) => parseInt(accountId),
             conversationId: (conversationId: string) => parseInt(conversationId),
             primaryActorId: (primaryActorId: string) => parseInt(primaryActorId),
             primaryActorType: (primaryActorType: string) => decodeURIComponent(primaryActorType),
@@ -86,8 +93,7 @@ export const AppNavigationContainer = () => {
       },
     },
     // getStateFromPath: App running, receives deep link - handles SSO callbacks and conversation navigation
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    getStateFromPath: (path: string, config: any) => {
+    getStateFromPath: (path: string, config: Parameters<typeof getStateFromPath>[1]) => {
       // Handle SSO callback - App running, receives deep link
       if (path.includes(SSO_CALLBACK_URL) || path.includes('auth/saml')) {
         const ssoParams = SsoUtils.parseCallbackUrl(`chatwootapp://${path}`);
@@ -99,6 +105,7 @@ export const AppNavigationContainer = () => {
 
       let primaryActorId = null;
       let primaryActorType = null;
+      let accountId = null;
       const state = getStateFromPath(path, config);
       const { routes } = state || {};
 
@@ -114,7 +121,12 @@ export const AppNavigationContainer = () => {
         const { params } = routes[0];
         primaryActorId = (params as { primaryActorId?: number })?.primaryActorId;
         primaryActorType = (params as { primaryActorType?: string })?.primaryActorType;
+        accountId = (params as { accountId?: number })?.accountId;
       }
+
+      const targetAccountId = resolveAccountSwitch(accountId);
+      if (targetAccountId && !switchAccount(dispatch, targetAccountId)) return undefined;
+
       return {
         routes: [
           {
@@ -145,8 +157,7 @@ export const AppNavigationContainer = () => {
       }
 
       // getInitialNotification: When the application is opened from a quit state.
-      const message = await getInitialNotification(getMessaging(getApp()));
-
+      const message = await getInitialNotification(getMessaging());
       if (message) {
         // churn_risk notifications open the Network Diagnostics screen.
         if (findChurnRiskFromPush({ message })) {
@@ -155,13 +166,16 @@ export const AppNavigationContainer = () => {
         }
 
         const notification = findNotificationFromFCM({ message });
-        const camelCaseNotification = transformNotification(notification);
-        const conversationLink = findConversationLinkFromPush({
-          notification: camelCaseNotification,
-          installationUrl,
-        });
-        if (conversationLink) {
-          return conversationLink;
+        if (notification) {
+          const camelCaseNotification = transformNotification(notification);
+          const conversationLink = findConversationLinkFromPush({
+            notification: camelCaseNotification,
+            installationUrl,
+            currentAccountId,
+          });
+          if (conversationLink) {
+            return conversationLink;
+          }
         }
       }
       return undefined;
@@ -183,7 +197,7 @@ export const AppNavigationContainer = () => {
       const subscription = Linking.addEventListener('url', onReceiveURL);
 
       //onNotificationOpenedApp: When the application is running, but in the background.
-      const unsubscribeNotification = onNotificationOpenedApp(getMessaging(getApp()), message => {
+      const unsubscribeNotification = onNotificationOpenedApp(getMessaging(), message => {
         if (message) {
           // churn_risk notifications open the Network Diagnostics screen.
           if (findChurnRiskFromPush({ message })) {
@@ -192,14 +206,17 @@ export const AppNavigationContainer = () => {
           }
 
           const notification = findNotificationFromFCM({ message });
-          const camelCaseNotification = transformNotification(notification);
+          if (notification) {
+            const camelCaseNotification = transformNotification(notification);
 
-          const conversationLink = findConversationLinkFromPush({
-            notification: camelCaseNotification,
-            installationUrl,
-          });
-          if (conversationLink) {
-            listener(conversationLink);
+            const conversationLink = findConversationLinkFromPush({
+              notification: camelCaseNotification,
+              installationUrl,
+              currentAccountId,
+            });
+            if (conversationLink) {
+              listener(conversationLink);
+            }
           }
         }
       });
@@ -225,6 +242,16 @@ export const AppNavigationContainer = () => {
 
   return (
     <NavigationContainer
+      theme={{
+        ...navigationTheme,
+        colors: {
+          ...navigationTheme.colors,
+          background: tailwind.color('bg-white')!,
+          card: tailwind.color('bg-white')!,
+          text: tailwind.color('text-gray-950')!,
+          border: tailwind.color('gray-200')!,
+        },
+      }}
       linking={linking}
       ref={navigationRef}
       onReady={() => {
@@ -234,11 +261,9 @@ export const AppNavigationContainer = () => {
         routeNameRef.current = navigationRef.current?.getCurrentRoute()?.name;
       }}
       fallback={<ActivityIndicator animating />}>
-      <BottomSheetModalProvider>
-        <View style={styles.navigationLayout} onLayout={onLayoutRootView}>
-          <AppTabs />
-        </View>
-      </BottomSheetModalProvider>
+      <View style={styles.navigationLayout} onLayout={onLayoutRootView}>
+        <AppTabs />
+      </View>
     </NavigationContainer>
   );
 };
@@ -248,7 +273,9 @@ export const AppNavigator = () => {
       <KeyboardProvider>
         <RefsProvider>
           <SafeAreaProvider>
-            <AppNavigationContainer />
+            <OngoingCallBar>
+              <AppNavigationContainer />
+            </OngoingCallBar>
           </SafeAreaProvider>
         </RefsProvider>
       </KeyboardProvider>
