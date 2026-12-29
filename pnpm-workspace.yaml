@@ -10,6 +10,7 @@ patchedDependencies:
   expo-modules-jsi@57.0.3: patches/expo-modules-jsi@57.0.3.patch
   react-native-reanimated@4.5.5: patches/react-native-reanimated@4.5.5.patch
   react-native-ios-context-menu@3.2.1: patches/react-native-ios-context-menu@3.2.1.patch
+  '@lodev09/react-native-true-sheet@3.11.9': patches/@lodev09__react-native-true-sheet@3.11.9.patch
 overrides:
   '@expo/dom-webview': 57.0.1
   form-data: ^4.0.4

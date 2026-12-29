@@ -1,0 +1,18 @@
+diff --git a/android/src/main/java/com/lodev09/truesheet/TrueSheetViewController.kt b/android/src/main/java/com/lodev09/truesheet/TrueSheetViewController.kt
+index 88d340d..7c27aeb 100644
+--- a/android/src/main/java/com/lodev09/truesheet/TrueSheetViewController.kt
++++ b/android/src/main/java/com/lodev09/truesheet/TrueSheetViewController.kt
+@@ -1348,6 +1348,13 @@ class TrueSheetViewController(private val reactContext: ThemedReactContext) :
+     return super.onInterceptTouchEvent(event)
+   }
+ 
++  // A focused EditText asks its parents to stop intercepting. This root must keep
++  // seeing the events, like ReactRootView does: without the end of the touch, JS
++  // leaves the input as the responder and drops the next press in the sheet.
++  override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
++    parent?.requestDisallowInterceptTouchEvent(disallowIntercept)
++  }
++
+   override fun onTouchEvent(event: MotionEvent): Boolean {
+     eventDispatcher?.let {
+       jsTouchDispatcher.handleTouchEvent(event, it, reactContext)
