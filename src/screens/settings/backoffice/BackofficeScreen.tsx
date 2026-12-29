@@ -1,44 +1,49 @@
-// BackofficeScreen.tsx
 import React from 'react';
-import { StatusBar } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import i18n from 'i18n';
-import { tailwind } from '@/theme';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
 import { SettingsList } from '@/components-next';
-import { PhoneIcon } from '@/svg-icons';
+import i18n from '@/i18n';
+import type { SettingsStackParamList } from '@/navigation/stack/SettingsStack';
+import { useTailwind } from '@/theme/useTailwind';
 import type { GenericListType } from '@/types';
+import { useTabBarHeight } from '@/utils';
+
+import { backofficeSections } from './menu';
+import { ScreenFrame } from './shared/ui/layout';
+import { useBackofficeSession } from './shared/use-backoffice-session';
 
 export default function BackofficeScreen(): JSX.Element {
-  const navigation = useNavigation();
-
-  const tools: GenericListType[] = [
-    {
-      hasChevron: true,
-      title: i18n.t('BACKOFFICE.NETWORK_DIAGNOSTICS'),
-      icon: <PhoneIcon />,
-      subtitle: i18n.t('BACKOFFICE.NETWORK_DIAGNOSTICS_DESC'),
-      subtitleType: 'light',
-      subtitlePlacement: 'below',
-      // @ts-expect-error navigation is typed loosely across stacks in this app
-      onPressListItem: () => navigation.navigate('NetworkDiagnosticsScreen'),
-    },
-  ];
+  const tailwind = useTailwind();
+  const tabBarHeight = useTabBarHeight();
+  const { isAdmin } = useBackofficeSession();
+  const navigation = useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
 
   return (
-    <SafeAreaView style={tailwind.style('flex-1 bg-white')}>
-      <StatusBar translucent backgroundColor={tailwind.color('bg-white')} barStyle="dark-content" />
-      <Animated.View style={tailwind.style('px-4 pt-4 pb-2')}>
-        <Animated.Text style={tailwind.style('text-[22px] font-inter-580-24 text-gray-950')}>
-          {i18n.t('BACKOFFICE.TITLE')}
-        </Animated.Text>
-      </Animated.View>
-      <Animated.ScrollView showsVerticalScrollIndicator={false}>
-        <Animated.View style={tailwind.style('pt-4')}>
-          <SettingsList sectionTitle={i18n.t('BACKOFFICE.SUBTITLE')} list={tools} />
-        </Animated.View>
-      </Animated.ScrollView>
-    </SafeAreaView>
+    <ScreenFrame title={i18n.t('BACKOFFICE.TITLE')}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: tabBarHeight + 16 }}>
+        {backofficeSections(isAdmin).map(section => {
+          const list: GenericListType[] = section.items.map(({ key, route }) => ({
+            key,
+            hasChevron: true,
+            title: i18n.t(`BACKOFFICE.${key}`),
+            subtitle: i18n.t(`BACKOFFICE.${key}_DESC`),
+            subtitlePlacement: 'below',
+            onPressListItem: () => navigation.navigate(route),
+          }));
+          return (
+            <View key={section.key} style={tailwind.style('pt-6')}>
+              <SettingsList
+                sectionTitle={i18n.t(`BACKOFFICE.SECTIONS.${section.key}`)}
+                list={list}
+              />
+            </View>
+          );
+        })}
+      </ScrollView>
+    </ScreenFrame>
   );
 }
